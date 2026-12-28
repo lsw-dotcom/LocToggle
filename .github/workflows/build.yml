@@ -1,0 +1,44 @@
+name: Build LocToggle deb
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install ldid xz make
+
+      - name: Clone Theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$GITHUB_WORKSPACE/theos"
+
+      - name: Fetch iOS 15.6 SDK
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/theos/sdks"
+          curl -fL --retry 3 -o /tmp/iPhoneOS15.6.sdk.tar.xz \
+            "https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS15.6.sdk.tar.xz"
+          tar -xJf /tmp/iPhoneOS15.6.sdk.tar.xz -C "$GITHUB_WORKSPACE/theos/sdks"
+          ls -la "$GITHUB_WORKSPACE/theos/sdks"
+
+      - name: Build rootless deb (arm64 + arm64e)
+        env:
+          THEOS: ${{ github.workspace }}/theos
+        run: |
+          export PATH="$(brew --prefix make)/libexec/gnubin:$PATH"
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocToggle-rootless-deb
+          path: packages/*.deb
+          if-no-files-found: error
