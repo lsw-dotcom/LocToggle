@@ -10,6 +10,8 @@
 #import <CoreLocation/CoreLocation.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
+#include <spawn.h>
+#include <sys/wait.h>
 
 #define DIR  @"/var/mobile/Library/LocToggle"
 #define REQ  @"/var/mobile/Library/LocToggle/req"
@@ -28,6 +30,17 @@ static void dlog(NSString *fmt, ...) {
     NSString *line = [NSString stringWithFormat:@"%@ %@\n", [NSDate date], s];
     @try { [fh seekToEndOfFile]; [fh writeData:[line dataUsingEncoding:NSUTF8StringEncoding]]; [fh closeFile]; }
     @catch (NSException *e) {}
+}
+
+// iOS SDK 把 system() 标成 unavailable，改用 posix_spawn 执行 killall
+static void killLocationd(void) {
+    char *argv[] = { (char *)"/var/jb/usr/bin/killall", (char *)"-9", (char *)"locationd", NULL };
+    pid_t pid = 0;
+    int rc = posix_spawn(&pid, argv[0], NULL, NULL, argv, NULL);
+    if (rc == 0 && pid > 0) {
+        int st = 0;
+        waitpid(pid, &st, 0);
+    }
 }
 
 // 依次尝试多个私有 API 签名，返回 nil=成功，否则返回错误描述
@@ -96,7 +109,7 @@ static NSString *tryClientsPlist(NSString *bid, long type) {
 
     if (!hit) return @"clients.plist 里没找到 Authorization";
     [root writeToFile:p atomically:YES];
-    system("/var/jb/usr/bin/killall -9 locationd 2>/dev/null");
+    killLocationd();
     return nil;
 }
 
