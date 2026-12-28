@@ -5,7 +5,7 @@
 	<key>Label</key>
 	<string>com.shenghao.loctoggled</string>
 	<key>Program</key>
-	<string>/var/jb/usr/local/bin/locd</string>
+	<string>/var/jb/usr/local/bin/loctoggled</string>
 	<key>RunAtLoad</key>
 	<true/>
 	<key>KeepAlive</key>
