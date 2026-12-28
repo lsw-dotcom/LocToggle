@@ -1,0 +1,7 @@
+# Theos build artifacts
+packages/
+.objs/
+obj/
+*.deb
+*.dylib
+.DS_Store
