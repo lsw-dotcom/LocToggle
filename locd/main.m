@@ -60,28 +60,39 @@ static NSString *trySetAuth(NSString *bid, long type) {
 // 兜底：改 locationd 的 clients.plist 里该 bundle 的 Authorization 后重启 locationd
 static NSString *tryClientsPlist(NSString *bid, long type) {
     NSString *p = @"/private/var/root/Library/Caches/locationd/clients.plist";
-    NSMutableDictionary *root = [NSMutableDictionary dictionaryWithContentsOfFile:p];
-    if (!root) return @"clients.plist 读不到";
+    NSData *data = [NSData dataWithContentsOfFile:p];
+    if (!data) return @"clients.plist 读不到";
+    id root = [NSPropertyListSerialization propertyListWithData:data
+                                                        options:NSPropertyListMutableContainers
+                                                         format:NULL
+                                                          error:NULL];
+    if (!root) return @"clients.plist 解析失败";
 
-    // clients.plist 结构不定，递归把含 bundle id 的节点里的 Authorization 改掉
+    // clients.plist 结构不定：用迭代栈遍历（不用递归 block，避免 -Warc-retain-cycles）
     BOOL hit = NO;
-    void (^walk)(id, id) = nil;
-    __block void (^walkBlk)(id, id);
-    walkBlk = ^(id node, id key) {
+    NSMutableArray *stack = [NSMutableArray arrayWithObject:root];
+    while (stack.count) {
+        id node = [stack lastObject];
+        [stack removeLastObject];
         if ([node isKindOfClass:[NSDictionary class]]) {
-            for (NSString *k in [node allKeys]) {
-                id v = node[k];
+            NSMutableDictionary *dict = node;
+            for (NSString *k in [dict allKeys]) {
+                id v = dict[k];
                 if ([k isEqualToString:@"Authorization"] && [v respondsToSelector:@selector(intValue)]) {
-                    node[k] = @(type); hit = YES;
-                } else {
-                    walkBlk(v, k);
+                    dict[k] = @(type);
+                    hit = YES;
+                } else if ([v isKindOfClass:[NSDictionary class]] || [v isKindOfClass:[NSArray class]]) {
+                    [stack addObject:v];
                 }
             }
         } else if ([node isKindOfClass:[NSArray class]]) {
-            for (id v in node) walkBlk(v, nil);
+            for (id v in (NSArray *)node) {
+                if ([v isKindOfClass:[NSDictionary class]] || [v isKindOfClass:[NSArray class]]) {
+                    [stack addObject:v];
+                }
+            }
         }
-    };
-    walkBlk(root, nil);
+    }
 
     if (!hit) return @"clients.plist 里没找到 Authorization";
     [root writeToFile:p atomically:YES];
