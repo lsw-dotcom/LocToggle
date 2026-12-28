@@ -1,0 +1,9 @@
+Package: com.shenghao.loctoggle
+Name: LocToggle
+Version: 3.0.0
+Architecture: iphoneos-arm64
+Description: 长按桌面图标直接开关该 App 的定位权限（arm64e，iOS 15 rootless）
+Maintainer: shenghao
+Author: shenghao
+Section: Tweaks
+Depends: firmware (>= 14.0)
