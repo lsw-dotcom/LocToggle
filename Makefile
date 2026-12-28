@@ -14,12 +14,14 @@ LocToggle_CFLAGS = -fobjc-arc
 LocToggle_FRAMEWORKS = UIKit Foundation
 
 # ---- root daemon：改定位授权 ----
-TOOL_NAME = locd
-locd_FILES = locd/main.m
-locd_FRAMEWORKS = Foundation CoreLocation
-locd_CFLAGS = -fobjc-arc
-locd_CODESIGN_FLAGS = -Sent.plist
-locd_INSTALL_PATH = /usr/local/bin
+# 注意：target 名不能叫 locd —— 源文件在 locd/ 目录下，Theos 会把 obj/<arch>/locd/ 当对象目录，
+# 链接输出 obj/<arch>/locd 时就会撞上同名目录报 errno=21。改叫 loctoggled 避开。
+TOOL_NAME = loctoggled
+loctoggled_FILES = locd/main.m
+loctoggled_FRAMEWORKS = Foundation CoreLocation
+loctoggled_CFLAGS = -fobjc-arc
+loctoggled_CODESIGN_FLAGS = -Sent.plist
+loctoggled_INSTALL_PATH = /usr/local/bin
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 include $(THEOS_MAKE_PATH)/tool.mk
